@@ -10,6 +10,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:5}
 #title{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#e8c97a;text-shadow:0 2px 8px #000}
 #obj{align-self:flex-start;max-width:86%;background:rgba(4,18,17,.72);border:1px solid rgba(232,201,122,.45);border-radius:10px;padding:7px 11px;font-size:14px;line-height:1.35;backdrop-filter:blur(3px)}
+#vida{width:190px;height:12px;border:1px solid rgba(232,201,122,.6);border-radius:7px;background:rgba(4,18,17,.72);overflow:hidden}
+#vidaFill{height:100%;width:100%;background:linear-gradient(90deg,#8fd8c9,#e8c97a);transition:width .25s}
+#chefao{position:absolute;top:calc(env(safe-area-inset-top) + 86px);left:50%;transform:translateX(-50%);width:min(430px,86vw);z-index:6;display:none;text-align:center;pointer-events:none}
+#chefaoNome{font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:#f7e3ac;text-shadow:0 2px 8px #000;margin-bottom:5px}
+#chefaoBar{height:13px;border:1px solid rgba(232,201,122,.75);border-radius:8px;background:rgba(20,4,4,.78);overflow:hidden}
+#chefaoFill{height:100%;width:100%;background:linear-gradient(90deg,#7a1f1f,#d64545,#e8c97a);transition:width .25s}
 #dev{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:6;background:rgba(4,18,17,.72);color:#e8c97a;border:1px solid rgba(232,201,122,.55);border-radius:8px;padding:6px 10px;font:12px Georgia,serif;letter-spacing:.1em;cursor:pointer}
 #joy{position:absolute;left:22px;bottom:calc(env(safe-area-inset-bottom) + 26px);width:118px;height:118px;border-radius:50%;border:1.5px solid rgba(232,201,122,.5);background:rgba(4,18,17,.35);z-index:5;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7e3ac,#b98d3e);box-shadow:0 4px 14px rgba(0,0,0,.6)}
@@ -24,14 +30,48 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #fim h2{font-size:28px;letter-spacing:.1em;color:#f7e3ac;font-weight:normal}
 #fim p{max-width:420px;line-height:1.5;color:#e6d7ae}
 #fim button{background:linear-gradient(180deg,#f7e3ac,#b98d3e);border:0;border-radius:10px;padding:12px 26px;font:700 15px Georgia,serif;color:#241a05;cursor:pointer}
+
+/* ---- abertura: história passando na tela ---- */
+#historia{position:absolute;inset:0;z-index:10;overflow:hidden;background:#04100f;display:none}
+#historia.on{display:block}
+#histImg{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;image-rendering:auto}
+#histVeu{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,14,13,.55) 0%,rgba(3,14,13,0) 32%,rgba(3,14,13,0) 46%,rgba(3,14,13,.88) 78%,rgba(3,14,13,.96) 100%);pointer-events:none}
+#histTopo{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 14px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start}
+#histTitulo{font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#e8c97a;text-shadow:0 2px 10px #000;line-height:1.5}
+#histTitulo b{display:block;font-size:21px;letter-spacing:.1em;color:#f7e3ac;font-weight:normal}
+#histPular{background:rgba(4,18,17,.66);color:#e8c97a;border:1px solid rgba(232,201,122,.6);border-radius:999px;padding:8px 16px;font:700 12px Georgia,serif;letter-spacing:.14em;cursor:pointer;backdrop-filter:blur(3px)}
+#histCaixa{position:absolute;left:0;right:0;bottom:0;padding:0 22px calc(env(safe-area-inset-bottom) + 26px);display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center}
+#histTexto{max-width:520px;font-size:19px;line-height:1.55;color:#f6ead0;text-shadow:0 2px 12px #000;min-height:88px}
+#histTexto .cap{display:block;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#e8c97a;margin-bottom:8px}
+@keyframes histEntra{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+#histTexto.entra{animation:histEntra .9s ease both}
+#histPontos{display:flex;gap:8px}
+#histPontos i{width:26px;height:3px;border-radius:2px;background:rgba(232,201,122,.3);display:block;overflow:hidden;position:relative}
+#histPontos i.feito{background:#e8c97a}
+#histPontos i.atual::after{content:'';position:absolute;inset:0;background:#f7e3ac;transform-origin:0 50%;animation:histBarra var(--dur,5.6s) linear both}
+@keyframes histBarra{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#histAvancar{background:linear-gradient(180deg,#f7e3ac,#b98d3e);border:0;border-radius:999px;padding:14px 38px;font:700 15px Georgia,serif;letter-spacing:.1em;color:#241a05;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+body.historia #hud,body.historia #dev,body.historia #joy,body.historia #acao,body.historia #chefao{visibility:hidden}
 </style></head><body>
 <div id="wrap">
 <canvas id="cv"></canvas>
-<div id="hud"><div id="title">O Farol Partido</div><div id="obj">Carregando a névoa…</div></div>
+<div id="hud"><div id="title">O Farol Partido</div><div id="obj">Carregando a névoa…</div><div id="vida"><div id="vidaFill"></div></div></div>
+<div id="chefao"><div id="chefaoNome">Guardião do Meridiano</div><div id="chefaoBar"><div id="chefaoFill"></div></div></div>
 <button id="dev">DEV</button>
 <div id="joy"><div id="knob"></div></div>
 <button id="acao" disabled>AÇÃO</button>
-<div id="fim"><h2>A névoa se partiu</h2><p>Você atravessou o portal do Farol Partido. Poderes, inimigos e o Guardião do Meridiano entram nos próximos lotes de atlas.</p><button id="denovo">Jogar de novo</button></div>
+<div id="fim"><h2>A névoa se partiu</h2><p>Você derrotou o Guardião do Meridiano e atravessou o portal do Farol Partido.</p><button id="denovo">Jogar de novo</button></div>
+
+<div id="historia">
+<img id="histImg" src="assets/cenario.webp" alt="">
+<div id="histVeu"></div>
+<div id="histTopo"><div id="histTitulo">O Cartógrafo do Nevoeiro<b>O Farol Partido</b></div><button id="histPular">PULAR ››</button></div>
+<div id="histCaixa">
+<div id="histTexto"></div>
+<div id="histPontos"></div>
+<button id="histAvancar">CONTINUAR ›</button>
+</div>
+</div>
 <div id="load"><h1>O CARTÓGRAFO<br>DO NEVOEIRO</h1><p>O Farol Partido</p><div id="bar"><div id="fill"></div></div><p id="loadtxt">Carregando cenário em qualidade máxima…</p></div>
 </div>
 <script>
@@ -108,20 +148,33 @@ let cam={x:p.x,y:p.y};
 let venceu=false,debug=false,devIdx=0;
 const DEVPTS=[[765,2380],[500,1630],[420,1240],[350,760],[1180,540],[862,380]];
 let objetivo='Atravesse o salão e suba a escada à direita.';
+p.hp=100;p.invuln=0;p.ataqueCd=0;p.ataqueT=0;p.semDano=0;
+// inimigos aprovados (atlas+JSON): patrulha, perseguição e ataque simples.
+// Poderes do jogador ainda sem atlas: AÇÃO perto do inimigo é golpe de lanterna (contato), sem inventar poder.
+const INIMIGOS_DEF=[
+ {tipo:'vulto',nome:'Vulto da Névoa',x:620,y:1630,alt:72,hp:32,vel:80,dano:8,patrulha:[[620,1630],[400,1560],[740,1710]]},
+ {tipo:'corvo',nome:'Corvo da Bruma',x:430,y:1210,alt:54,hp:32,vel:118,dano:6,voa:true,patrulha:[[300,1180],[600,1150],[430,1300]]},
+ {tipo:'sentinela',nome:'Sentinela de Pedra',x:350,y:770,alt:86,hp:64,vel:54,dano:14,patrulha:[[350,770],[220,800],[520,800]]},
+ {tipo:'guardiao',nome:'Guardião do Meridiano',x:862,y:408,alt:140,hp:128,vel:48,dano:16,chefao:true,patrulha:[[862,408],[795,435],[935,435]]},
+];
+let inimigos=[];
+function nasceInimigos(){inimigos=INIMIGOS_DEF.map(d=>({...d,hpMax:d.hp,home:{x:d.x,y:d.y},wp:0,dist:0,dir:'frente',flip:false,cd:0,atacando:0,flash:0,morto:0}));}
+nasceInimigos();
+const chefao=()=>inimigos.find(i=>i.chefao);
 
 // normalização por lado (validacao.json): altura/base/centro medianos, célula fonte 384x432
-const NORM={'frente':{a:395,b:419,c:178.25,e:1},'frente-direita':{a:380.5,b:407.5,c:177.5,e:1.0381},'direita':{a:378.5,b:409.5,c:174,e:1.0436},'costas':{a:395,b:416,c:191,e:1},'costas-esquerda':{a:367,b:401,c:195,e:1.0763},'esquerda':{a:379,b:411,c:191,e:1.0422},'porta':{a:378,b:410,c:191,e:1},'portal':{a:344,b:389,c:194,e:1}};
-const ALTURA=150; // altura do Cartógrafo no mundo
+const NORM={'frente':{a:348.0,b:369.0,c:219.5,e:1.0,cw:453.33,ch:382.5,ref:348.0},'frente-direita':{a:332.5,b:357.0,c:215.75,e:1.0466,cw:448.0,ch:378.0,ref:348.0},'direita':{a:338.0,b:365.5,c:215.25,e:1.0296,cw:453.33,ch:382.5,ref:348.0},'costas':{a:340.0,b:366.0,c:225.5,e:1.0235,cw:453.33,ch:382.5,ref:348.0},'costas-esquerda':{a:334.0,b:360.0,c:232.75,e:1.0419,cw:453.33,ch:382.5,ref:348.0},'esquerda':{a:344.0,b:367.0,c:233.25,e:1.0116,cw:453.33,ch:382.5,ref:348.0},'porta':{a:378.0,b:410.0,c:191.0,e:1.0,cw:384,ch:432,ref:395},'portal':{a:344.0,b:389.0,c:194.0,e:1.0,cw:384,ch:432,ref:395},'vulto-frente':{a:344.0,b:368.5,c:211.25,e:1.0,cw:453.33,ch:382.5,ref:344.0},'vulto-direita':{a:319.0,b:358.5,c:212.5,e:1.0784,cw:453.33,ch:382.5,ref:344.0},'vulto-costas':{a:337.0,b:361.5,c:225.75,e:1.0208,cw:453.33,ch:382.5,ref:344.0},'corvo-frente':{a:219.0,b:337.5,c:223.5,e:1.0,cw:448.0,ch:378.0,ref:219.0},'corvo-direita':{a:241.0,b:346.5,c:225.5,e:0.9087,cw:448.0,ch:378.0,ref:219.0},'corvo-costas':{a:228.0,b:336.5,c:226.5,e:0.9605,cw:453.33,ch:382.5,ref:219.0},'sentinela-frente':{a:314.5,b:372.0,c:226.75,e:1.0,cw:453.33,ch:382.5,ref:314.5},'sentinela-direita':{a:309.0,b:364.0,c:227.5,e:1.0178,cw:453.33,ch:382.5,ref:314.5},'sentinela-costas':{a:297.0,b:362.0,c:224.5,e:1.0589,cw:453.33,ch:382.5,ref:314.5},'guardiao-parado':{a:368.0,b:376.5,c:226.5,e:1.0,cw:453.33,ch:382.5,ref:368.0},'guardiao-ataque':{a:354.0,b:377.0,c:222.5,e:1.0395,cw:453.33,ch:382.5,ref:368.0},'guardiao-costas':{a:368.0,b:378.0,c:245.5,e:1.0,cw:453.33,ch:382.5,ref:368.0}};
+const ALTURA=96; // altura do Cartógrafo no mundo — proporcional às portas/escadas/estantes do cenário
 const img={};
-const ARQS=['cenario','frente','frente-direita','direita','costas','costas-esquerda','esquerda','porta','portal'];
+const ARQS=['cenario','frente','frente-direita','direita','costas','costas-esquerda','esquerda','porta','portal','vulto-frente','vulto-direita','vulto-costas','corvo-frente','corvo-direita','corvo-costas','sentinela-frente','sentinela-direita','sentinela-costas','guardiao-parado','guardiao-ataque','guardiao-costas'];
 // carregamento em estágios: cenário (qualidade máxima) + frente primeiro; resto em seguida
 async function carrega(nome){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{img[nome]=i;res();};i.onerror=rej;i.src='assets/'+nome+'.webp';});}
 (async()=>{
  const fill=document.getElementById('fill'),txt=document.getElementById('loadtxt');
  await carrega('cenario');fill.style.width='45%';txt.textContent='Cenário pronto. Carregando o Cartógrafo…';
  await carrega('frente');fill.style.width='60%';
- document.getElementById('load').style.display='none';
- let n=0;for(const a of ARQS.slice(2)){carrega(a).then(()=>{n++;fill.style.width=(60+40*n/7)+'%';});}
+ document.getElementById('load').style.display='none';abreHistoria();
+ let n=0;for(const a of ARQS.slice(2)){carrega(a).then(()=>{n++;fill.style.width=(60+40*n/(ARQS.length-2))+'%';});}
  requestAnimationFrame(loop);
 })();
 
@@ -163,7 +216,9 @@ joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCaptu
 joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
 const joyEnd=e=>{if(e.pointerId===joyId){joyId=null;joy.x=joy.y=0;knob.style.transform='';}};
 joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
-addEventListener('keydown',e=>{teclas[e.key.toLowerCase()]=true;
+addEventListener('keydown',e=>{
+ if(historiaAtiva){if(e.key==='Enter'||e.key===' '){e.preventDefault();avancaHistoria();}if(e.key==='Escape')fechaHistoria();return;}
+ teclas[e.key.toLowerCase()]=true;
  if(e.key>='1'&&e.key<='6')devIr(+e.key-1);
  if(e.key.toLowerCase()==='d')debug=!debug;
  if(e.key===' '||e.key.toLowerCase()==='e')acao();
@@ -173,27 +228,96 @@ function devIr(i){devIdx=i;p.x=DEVPTS[i][0];p.y=DEVPTS[i][1];cam.x=p.x;cam.y=p.y
 document.getElementById('dev').onclick=()=>devIr((devIdx+1)%DEVPTS.length);
 const btnAcao=document.getElementById('acao');
 function pertoPorta(){return Math.hypot(p.x-PORTA.x,p.y-PORTA.y)<185&&PORTA.aberta<1;}
-function acao(){if(pertoPorta()&&!PORTA.abrindo){PORTA.abrindo=true;objetivo='A porta se abre… atravesse para o terraço da rosa dos ventos.';}}
+function inimigoPerto(){let m=null,md=118;for(const i of inimigos){if(i.morto)continue;const d=Math.hypot(p.x-i.x,p.y-i.y);if(d<md){md=d;m=i;}}return m;}
+function acao(){
+ if(pertoPorta()&&!PORTA.abrindo){PORTA.abrindo=true;objetivo='A porta se abre… atravesse para o terraço da rosa dos ventos.';return;}
+ const alvo=inimigoPerto();
+ if(alvo&&p.ataqueCd<=0&&!venceu){
+   p.ataqueCd=0.45;p.ataqueT=0.28;p.face=Math.atan2(alvo.y-p.y,alvo.x-p.x);p.dir=ladoDe(p.face);
+   alvo.hp-=16;alvo.flash=0.18;
+   const d=Math.max(1,Math.hypot(alvo.x-p.x,alvo.y-p.y)),kb=alvo.chefao?10:34;
+   const nx=alvo.x+(alvo.x-p.x)/d*kb,ny=alvo.y+(alvo.y-p.y)/d*kb;
+   if(alvo.voa||andavel(nx,ny)){alvo.x=nx;alvo.y=ny;}
+   if(alvo.hp<=0){alvo.morto=0.0001;objetivo=alvo.chefao?'O Guardião caiu. O portal está livre — atravesse andando.':alvo.nome+' se desfez na névoa.';}
+   else objetivo=alvo.nome+': '+Math.max(0,alvo.hp)+' de vida.';
+ }
+}
 btnAcao.addEventListener('pointerdown',e=>{e.preventDefault();acao();});
-document.getElementById('denovo').onclick=()=>{p={x:INICIO.x,y:INICIO.y,dir:'frente',dist:0,moving:false,face:Math.PI/2};PORTA.aberta=0;PORTA.abrindo=false;venceu=false;document.getElementById('fim').style.display='none';objetivo='Atravesse o salão e suba a escada à direita.';};
+document.getElementById('denovo').onclick=()=>{p={x:INICIO.x,y:INICIO.y,dir:'frente',dist:0,moving:false,face:Math.PI/2};PORTA.aberta=0;PORTA.abrindo=false;venceu=false;p.hp=100;p.invuln=0;nasceInimigos();document.getElementById('fim').style.display='none';objetivo='Atravesse o salão e suba a escada à direita.';};
 
 // rota automática p/ auditoria (?auto=1): segue waypoints com o mesmo solver
 const AUTO=new URLSearchParams(location.search).has('auto');
 const ROTA=[[765,2380],[1050,2150],[1035,1980],[1015,1900],[1015,1800],[900,1700],[620,1630],[380,1520],[420,1300],[245,1290],[245,1150],[410,1090],[430,900],[480,760],[630,770],[630,620],[700,600],[900,560],[1120,540],[1030,430],[900,360],[862,300]];
 let autoI=0,autoT=0;
-window.__estado=()=>({x:Math.round(p.x),y:Math.round(p.y),dir:p.dir,porta:+PORTA.aberta.toFixed(2),venceu,autoI});
+window.__estado=()=>({x:Math.round(p.x),y:Math.round(p.y),dir:p.dir,hp:p.hp,porta:+PORTA.aberta.toFixed(2),venceu,autoI,inimigos:inimigos.map(i=>({nome:i.nome,hp:i.hp,morto:!!i.morto,x:Math.round(i.x),y:Math.round(i.y)}))});
+
+
+// ---- abertura: história da fase passando na tela ----
+const PARAMS=new URLSearchParams(location.search);
+let historiaAtiva=false;
+const CENAS=[
+ {cap:'Capítulo um',txt:'Há cem anos, o farol guiava os navios pela névoa. Quem seguia a sua luz, nunca se perdia.',x:900,y:430,z:2.1},
+ {cap:'A noite do raio',txt:'Numa noite sem lua, um raio partiu o farol ao meio — e a névoa se dividiu em duas marés, engolindo todos os caminhos.',x:1150,y:560,z:2.3},
+ {cap:'As cartas vivas',txt:'Os mapas antigos perderam o rumo. As cartas vivas fugiram das estantes, e o arquipélago virou um labirinto de névoa.',x:400,y:730,z:2.0},
+ {cap:'O Cartógrafo',txt:'Só um homem conhece as rotas que a névoa esconde: o Cartógrafo. Com a lanterna de âmbar na mão, ele volta ao farol.',x:765,y:2320,z:1.9},
+ {cap:'A travessia',txt:'Atravesse o salão dos mapas, abra a porta do terraço e cruze a ponte de madeira. No topo, o portal espera — e o Guardião do Meridiano guarda a passagem.',x:520,y:1600,z:1.8},
+];
+const DUR_CENA=5600;
+let cenaI=0,histTimer=null;
+const histEl=document.getElementById('historia'),histImg=document.getElementById('histImg'),
+      histTxt=document.getElementById('histTexto'),histPts=document.getElementById('histPontos'),
+      histBtn=document.getElementById('histAvancar');
+function histTransform(c,extra){
+ const base=Math.max(VW/W,VH/H)*c.z*extra;
+ const iw=W*base,ih=H*base;
+ let tx=VW/2-c.x*base,ty=VH*0.42-c.y*base;
+ tx=Math.min(0,Math.max(VW-iw,tx));ty=Math.min(0,Math.max(VH-ih,ty));
+ return `translate(${tx}px,${ty}px) scale(${base})`;
+}
+function mostraCena(i){
+ cenaI=i;const c=CENAS[i];
+ histImg.style.width=W+'px';histImg.style.height=H+'px';
+ histImg.style.transition='none';
+ histImg.style.transform=histTransform(c,1.14);
+ void histImg.offsetWidth;
+ histImg.style.transition=`transform ${DUR_CENA+1400}ms ease-out`;
+ histImg.style.transform=histTransform(c,1);
+ histTxt.innerHTML=`<span class="cap">${c.cap}</span>${c.txt}`;
+ histTxt.classList.remove('entra');void histTxt.offsetWidth;histTxt.classList.add('entra');
+ histPts.innerHTML=CENAS.map((_,j)=>`<i class="${j<i?'feito':j===i?'atual':''}" style="--dur:${DUR_CENA}ms"></i>`).join('');
+ histBtn.textContent=i===CENAS.length-1?'COMEÇAR A JORNADA ›':'CONTINUAR ›';
+ clearTimeout(histTimer);histTimer=setTimeout(()=>avancaHistoria(),DUR_CENA);
+}
+function avancaHistoria(){if(cenaI>=CENAS.length-1)fechaHistoria();else mostraCena(cenaI+1);}
+function fechaHistoria(){
+ clearTimeout(histTimer);historiaAtiva=false;
+ histEl.classList.remove('on');document.body.classList.remove('historia');
+ histImg.removeAttribute('src'); // libera a cópia da abertura; o jogo usa img.cenario
+}
+function abreHistoria(){
+ if(PARAMS.has('semhistoria')||(AUTO&&!PARAMS.has('historia')))return;
+ historiaAtiva=true;document.body.classList.add('historia');histEl.classList.add('on');
+ mostraCena(0);
+}
+histBtn.addEventListener('click',e=>{e.stopPropagation();avancaHistoria();});
+document.getElementById('histPular').addEventListener('click',e=>{e.stopPropagation();fechaHistoria();});
+histEl.addEventListener('click',()=>avancaHistoria());
+addEventListener('resize',()=>{if(historiaAtiva){histImg.style.transition='none';histImg.style.transform=histTransform(CENAS[cenaI],1);}});
 
 let ultimo=performance.now(),tempo=0;
 function loop(agora){
  requestAnimationFrame(loop);
  let dt=Math.min(0.05,(agora-ultimo)/1000);ultimo=agora;tempo+=dt;
  // vetor de movimento
- let mx=joy.x,my=joy.y;
- if(teclas['a']||teclas['arrowleft'])mx-=1;if(teclas['d']&&!AUTO||teclas['arrowright'])mx+=1;
- if(teclas['w']||teclas['arrowup'])my-=1;if(teclas['s']||teclas['arrowdown'])my+=1;
- if(AUTO&&!venceu){
+ let mx=historiaAtiva?0:joy.x,my=historiaAtiva?0:joy.y;
+ if(!historiaAtiva){
+  if(teclas['a']||teclas['arrowleft'])mx-=1;if(teclas['d']&&!AUTO||teclas['arrowright'])mx+=1;
+  if(teclas['w']||teclas['arrowup'])my-=1;if(teclas['s']||teclas['arrowdown'])my+=1;
+ }
+ if(AUTO&&!venceu&&!historiaAtiva){
    autoT+=dt;
    if(pertoPorta()&&PORTA.aberta<1)acao();
+   if(inimigoPerto())acao();
    const alvo=ROTA[Math.min(autoI,ROTA.length-1)];
    const dx=alvo[0]-p.x,dy=alvo[1]-p.y,d=Math.hypot(dx,dy);
    if(d<26&&autoI<ROTA.length-1)autoI++;
@@ -211,10 +335,46 @@ function loop(agora){
    p.dist+=andou; // stride-lock: quadro = função da distância real
    if(andou>0.01){p.face=Math.atan2(p.y-oy,p.x-ox);p.dir=ladoDe(p.face);}
  }
+ // --- inimigos: patrulha / perseguição / ataque ---
+ p.invuln=Math.max(0,p.invuln-dt);p.ataqueCd=Math.max(0,p.ataqueCd-dt);p.ataqueT=Math.max(0,p.ataqueT-dt);p.semDano+=dt;
+ if(p.hp>0&&p.hp<100&&p.semDano>5)p.hp=Math.min(100,p.hp+2.5*dt);
+ if(!historiaAtiva&&!venceu)for(const i of inimigos){
+   if(i.morto){i.morto+=dt;continue;}
+   i.cd=Math.max(0,i.cd-dt);i.atacando=Math.max(0,i.atacando-dt);i.flash=Math.max(0,i.flash-dt);
+   const dx=p.x-i.x,dy=p.y-i.y,dp=Math.hypot(dx,dy);
+   const alcance=i.chefao?430:360, raioAtaque=i.chefao?88:60;
+   let tx,ty,vel=i.vel;
+   if(dp<alcance&&p.hp>0){tx=p.x;ty=p.y;if(dp<raioAtaque)vel=0;}
+   else{const w=i.patrulha[i.wp];tx=w[0];ty=w[1];vel=i.vel*0.55;
+     if(Math.hypot(tx-i.x,ty-i.y)<24)i.wp=(i.wp+1)%i.patrulha.length;}
+   const ddx=tx-i.x,ddy=ty-i.y,dd=Math.hypot(ddx,ddy);
+   if(vel>0&&dd>8){
+     const ox=i.x,oy=i.y,sx=ddx/dd*vel*dt,sy=ddy/dd*vel*dt;
+     if(i.voa){i.x+=sx;i.y+=sy;}
+     else{
+       const px=p.x,py=p.y;p.x=i.x;p.y=i.y;mover(sx,sy);i.x=p.x;i.y=p.y;p.x=px;p.y=py;
+     }
+     const andou=Math.hypot(i.x-ox,i.y-oy);i.dist+=andou;
+     if(andou>0.01){const a=Math.atan2(i.y-oy,i.x-ox);
+       if(Math.abs(Math.cos(a))>Math.abs(Math.sin(a))){i.dir='direita';i.flip=Math.cos(a)<0;}
+       else{i.dir=Math.sin(a)>0?'frente':'costas';i.flip=false;}}
+   }
+   if(dp<raioAtaque+18&&i.cd<=0&&p.invuln<=0&&p.hp>0){
+     i.cd=1.15;i.atacando=0.55;p.hp-=i.dano;p.invuln=0.85;p.semDano=0;
+     const d=Math.max(1,dp);mover(dx/d*30,dy/d*30);
+     objetivo=i.nome+' atingiu você! Vida: '+Math.max(0,Math.round(p.hp))+'.';
+     if(p.hp<=0){p.hp=100;p.x=INICIO.x;p.y=INICIO.y;cam.x=p.x;cam.y=p.y;objetivo='A névoa te devolveu ao salão. Tente de novo.';}
+   }
+ }
+ const ch=chefao();
+ document.getElementById('vidaFill').style.width=Math.max(0,p.hp)+'%';
+ const chEl=document.getElementById('chefao');
+ if(ch&&!ch.morto&&Math.hypot(p.x-ch.x,p.y-ch.y)<560){chEl.style.display='block';document.getElementById('chefaoFill').style.width=Math.max(0,ch.hp/ch.hpMax*100)+'%';}
+ else chEl.style.display='none';
  if(PORTA.abrindo&&PORTA.aberta<1){PORTA.aberta=Math.min(1,PORTA.aberta+dt/1.6);if(PORTA.aberta>=1)objetivo='Suba pela biblioteca e cruze a ponte até o farol.';}
- if(!venceu&&Math.hypot(p.x-PORTAL.x,p.y-PORTAL.y)<62){venceu=true;objetivo='Você atravessou o portal.';setTimeout(()=>document.getElementById('fim').style.display='flex',650);}
- if(p.y<700&&!venceu&&PORTA.aberta>=1)objetivo='Cruze a ponte de madeira e entre no portal do farol.';
- btnAcao.disabled=!pertoPorta();
+ if(!venceu&&Math.hypot(p.x-PORTAL.x,p.y-PORTAL.y)<62&&chefao().morto){venceu=true;objetivo='Você atravessou o portal.';setTimeout(()=>document.getElementById('fim').style.display='flex',650);}
+ if(p.y<700&&!venceu&&PORTA.aberta>=1&&Math.hypot(p.x-PORTAL.x,p.y-PORTAL.y)>=62)objetivo=chefao().morto?'Cruze a ponte de madeira e entre no portal do farol.':'O Guardião do Meridiano guarda o portal. Derrote-o com a AÇÃO.';
+ btnAcao.disabled=!(pertoPorta()||inimigoPerto());
  document.getElementById('obj').textContent=objetivo;
  // câmera retrato seguindo, presa ao mapa
  const escala=Math.max(VW/780,VH/1380); // largura de mundo visível ~780
@@ -232,11 +392,33 @@ function loop(agora){
  ents.push({y:PORTAL.y+95,f:()=>desenhaFolha('portal',Math.floor(tempo*24)%24,PORTAL.x,PORTAL.y+98,265)});
  ents.push({y:p.y,f:()=>{
    // sombra nos pés
-   ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(p.x,p.y+4,34,11,0,0,7);ctx.fill();
-   const quadro=p.moving?Math.floor(p.dist/148*24)%24:0;
+   ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(p.x,p.y+3,22,7,0,0,7);ctx.fill();
+   const quadro=p.moving?Math.floor(p.dist/96*24)%24:0;
    desenhaFolha(p.dir,quadro,p.x,p.y,ALTURA);
  }});
+ for(const i of inimigos){
+   if(i.morto&&i.morto>0.9)continue;
+   ents.push({y:i.y+(i.voa?30:0),f:()=>{
+     ctx.save();
+     if(i.morto)ctx.globalAlpha=Math.max(0,1-i.morto/0.9);
+     if(!i.voa){ctx.fillStyle='rgba(0,0,0,.36)';ctx.beginPath();ctx.ellipse(i.x,i.y+4,i.alt*0.24,i.alt*0.075,0,0,7);ctx.fill();}
+     let folha,quadro;
+     if(i.tipo==='guardiao'){
+       folha=i.atacando>0?'guardiao-ataque':(i.dir==='costas'?'guardiao-costas':'guardiao-parado');
+       quadro=i.atacando>0?Math.min(23,Math.floor((0.55-i.atacando)/0.55*24)):Math.floor(tempo*24)%24;
+     }else{
+       folha=i.tipo+'-'+i.dir;
+       quadro=i.voa?Math.floor(tempo*24)%24:Math.floor(i.dist/(i.alt*0.98)*24)%24;
+     }
+     desenhaFolha(folha,quadro,i.x,i.y-(i.voa?30:0),i.alt,i.flip,i.flash>0);
+     ctx.restore();
+   }});
+ }
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+ if(p.ataqueT>0){ // arco da lanterna (golpe de contato, sem poder inventado)
+   ctx.save();ctx.strokeStyle='rgba(247,227,172,'+(p.ataqueT/0.28*0.9)+')';ctx.lineWidth=5;ctx.lineCap='round';
+   ctx.beginPath();ctx.arc(p.x,p.y-46,60,p.face-0.9,p.face+0.9);ctx.stroke();ctx.restore();
+ }
  if(debug){
    ctx.lineWidth=3;ctx.strokeStyle='rgba(80,255,170,.8)';
    for(const z of Z){ctx.beginPath();z.forEach((pt,i)=>i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));ctx.closePath();ctx.stroke();}
@@ -245,14 +427,18 @@ function loop(agora){
    ctx.beginPath();ctx.arc(PORTA.x,PORTA.y,PORTA.r,0,7);ctx.stroke();
  }
 }
-// folha 1536x1152, célula 256x288 (fonte 384x432). Âncora normalizada: centro_x/base_y medianos, escala por lado.
-function desenhaFolha(nome,quadro,x,yBase,alturaAlvo){
+// folha 6x4 generica: celula real da imagem, ancora normalizada medida por folha
+function desenhaFolha(nome,quadro,x,yBase,alturaAlvo,flip,flash){
  const im=img[nome];if(!im)return;
- const n=NORM[nome],celW=256,celH=288,f=2/3;
+ const n=NORM[nome];if(!n)return;
+ const celW=im.width/6,celH=im.height/4;
  const col=quadro%6,lin=Math.floor(quadro/6);
- const k=(alturaAlvo/395)*n.e; // mundo por px da fonte
- const dw=384*k,dh=432*k;
- const dx=x-n.c*k,dy=yBase-n.b*k;
- ctx.drawImage(im,col*celW,lin*celH,celW,celH,dx,dy,dw,dh);
+ const k=(alturaAlvo/n.ref)*n.e; // mundo por px da fonte
+ const dw=n.cw*k,dh=n.ch*k;
+ ctx.save();
+ if(flip){ctx.translate(x,0);ctx.scale(-1,1);ctx.translate(-x,0);}
+ if(flash)ctx.filter='brightness(2.1) saturate(.4)';
+ ctx.drawImage(im,col*celW,lin*celH,celW,celH,x-n.c*k,yBase-n.b*k,dw,dh);
+ ctx.restore();
 }
 </script></body></html>
