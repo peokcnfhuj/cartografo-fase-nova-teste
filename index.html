@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>O Cartógrafo do Nevoeiro — O Farol Partido</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#04100f;font-family:Georgia,'Times New Roman',serif;color:#f3e5c3}
+#wrap{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:5}
+#title{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#e8c97a;text-shadow:0 2px 8px #000}
+#obj{align-self:flex-start;max-width:86%;background:rgba(4,18,17,.72);border:1px solid rgba(232,201,122,.45);border-radius:10px;padding:7px 11px;font-size:14px;line-height:1.35;backdrop-filter:blur(3px)}
+#dev{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:6;background:rgba(4,18,17,.72);color:#e8c97a;border:1px solid rgba(232,201,122,.55);border-radius:8px;padding:6px 10px;font:12px Georgia,serif;letter-spacing:.1em;cursor:pointer}
+#joy{position:absolute;left:22px;bottom:calc(env(safe-area-inset-bottom) + 26px);width:118px;height:118px;border-radius:50%;border:1.5px solid rgba(232,201,122,.5);background:rgba(4,18,17,.35);z-index:5;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7e3ac,#b98d3e);box-shadow:0 4px 14px rgba(0,0,0,.6)}
+#acao{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom) + 38px);width:86px;height:86px;border-radius:50%;border:1.5px solid rgba(232,201,122,.65);background:radial-gradient(circle at 35% 30%,rgba(247,227,172,.9),rgba(140,102,38,.9));color:#241a05;font:700 15px Georgia,serif;letter-spacing:.06em;z-index:5;cursor:pointer;touch-action:none}
+#acao:disabled{opacity:.38}
+#load{position:absolute;inset:0;background:#04100f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9;text-align:center;padding:24px}
+#load h1{font-size:24px;letter-spacing:.12em;color:#e8c97a;font-weight:normal}
+#load p{font-size:14px;color:#cdbb8d}
+#bar{width:min(300px,80vw);height:6px;border:1px solid rgba(232,201,122,.5);border-radius:4px;overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#b98d3e,#f7e3ac);transition:width .2s}
+#fim{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(3,14,13,.78);z-index:8;text-align:center;padding:24px}
+#fim h2{font-size:28px;letter-spacing:.1em;color:#f7e3ac;font-weight:normal}
+#fim p{max-width:420px;line-height:1.5;color:#e6d7ae}
+#fim button{background:linear-gradient(180deg,#f7e3ac,#b98d3e);border:0;border-radius:10px;padding:12px 26px;font:700 15px Georgia,serif;color:#241a05;cursor:pointer}
+</style></head><body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+<div id="hud"><div id="title">O Farol Partido</div><div id="obj">Carregando a névoa…</div></div>
+<button id="dev">DEV</button>
+<div id="joy"><div id="knob"></div></div>
+<button id="acao" disabled>AÇÃO</button>
+<div id="fim"><h2>A névoa se partiu</h2><p>Você atravessou o portal do Farol Partido. Poderes, inimigos e o Guardião do Meridiano entram nos próximos lotes de atlas.</p><button id="denovo">Jogar de novo</button></div>
+<div id="load"><h1>O CARTÓGRAFO<br>DO NEVOEIRO</h1><p>O Farol Partido</p><div id="bar"><div id="fill"></div></div><p id="loadtxt">Carregando cenário em qualidade máxima…</p></div>
+</div>
+<script>
+'use strict';
+const W=1530,H=2720; // mundo = cenário original 1530x2720, sem recorte
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let VW=0,VH=0,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,3);VW=innerWidth;VH=innerHeight;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);}
+addEventListener('resize',resize);resize();
+
+// ---- zonas andáveis (polígonos no espaço do cenário) ----
+const Z=[
+ // salão dos mapas (base)
+ [[40,2720],[1500,2720],[1500,2280],[1330,2140],[1180,2075],[900,2055],[760,2110],[520,2180],[300,2280],[90,2420]],
+ // escada + caminho até o arco/porta
+ [[845,2090],[1210,2090],[1180,1940],[870,1960]],
+ [[860,2020],[1150,1950],[1105,1640],[845,1690]],
+ // terraço da rosa dos ventos (elipse aproximada)
+ [[150,1630],[230,1480],[420,1395],[650,1400],[830,1490],[885,1630],[820,1775],[620,1865],[380,1860],[205,1770]],
+ // curva esquerda subindo ao cais da biblioteca
+ [[150,1660],[255,1470],[430,1345],[620,1280],[700,1330],[520,1420],[350,1520],[240,1680]],
+ // plataforma baixa da biblioteca + píer
+ [[170,1330],[300,1180],[560,1120],[730,1180],[745,1300],[600,1360],[330,1380],[190,1370]],
+ [[555,1215],[760,1285],[745,1335],[545,1270]],
+ // escada esquerda
+ [[105,1330],[235,1140],[320,1180],[205,1380]],
+ // plataforma do meio
+ [[150,1085],[300,930],[560,885],[640,960],[560,1085],[300,1125],[175,1120]],
+ // escada diagonal p/ biblioteca alta
+ [[410,1085],[545,800],[650,845],[530,1110]],
+ // biblioteca alta
+ [[30,820],[90,640],[430,585],[740,640],[770,780],[620,860],[260,880],[70,870]],
+ // plataforma dos barris + ponte de madeira p/ direita
+ [[600,860],[760,700],[880,760],[905,980],[760,1060],[630,990]],
+ [[815,930],[1180,1045],[1165,1110],[800,1000]],
+ // lado direito: deque alto, escadas, deque baixo
+ [[1150,1110],[1240,930],[1530,900],[1530,1210],[1330,1245],[1180,1190]],
+ [[960,1330],[1090,1130],[1210,1180],[1080,1400]],
+ [[980,1420],[1150,1240],[1530,1250],[1530,1520],[1180,1520],[1010,1490]],
+ // escadaria grande p/ ponte do farol
+ [[430,640],[640,370],[760,430],[580,700]],
+ // pouso da ponte
+ [[560,700],[700,560],[900,590],[880,720],[680,760]],
+ // ponte de madeira curva p/ farol
+ [[760,640],[950,520],[1160,480],[1180,560],[980,640],[800,720]],
+ // plataforma do farol
+ [[950,560],[1080,420],[1330,400],[1460,500],[1400,640],[1150,680],[980,640]],
+ // escada + plataforma do portal
+ [[930,520],[1010,340],[1120,380],[1060,560]],
+ [[720,360],[790,190],[980,170],[1030,330],[920,430],[760,430]],
+ // conectores escadas esquerda/diagonal
+ [[140,1280],[460,1280],[460,940],[140,940]],
+ [[380,1160],[680,1160],[680,780],[380,780]],
+ [[440,720],[640,720],[600,330],[440,330]],
+ // conectores: ponte->farol->portal e ponte de madeira direita
+ [[650,730],[900,500],[1200,430],[1220,600],[950,700],[720,780]],
+ [[870,580],[1090,580],[1050,320],[890,320]],
+ [[760,1010],[1180,990],[1180,1140],[760,1140]],
+ // galeria alta esquerda (decorativa acessível pela escadaria)
+ [[30,430],[90,300],[470,275],[560,360],[470,470],[120,490],[40,480]],
+];
+// sólidos (props): [cx,cy,rx,ry]
+const SOLIDOS=[
+ [1240,2300,150,55],[330,2380,120,60],[790,2130,70,45],[1350,2130,90,60],[250,2560,110,55],[960,2560,90,45],
+ [500,1635,55,40],[300,1690,60,45],[770,1600,45,35],[700,1500,50,38],
+ [350,1210,95,55],[640,1200,55,40],[250,990,80,45],[470,700,110,60],[140,730,70,50],[800,905,60,45],
+ [1330,1020,80,55],[1480,1040,70,55],[1210,490,70,90],[1010,1745,0,0]
+].filter(s=>s[2]>0);
+const PORTA={x:1015,y:1735,r:78,aberta:0,abrindo:false};
+const PORTAL={x:862,y:285,r:95};
+const INICIO={x:765,y:2380};
+let p={x:INICIO.x,y:INICIO.y,dir:'frente',dist:0,moving:false,face:Math.PI/2};
+let cam={x:p.x,y:p.y};
+let venceu=false,debug=false,devIdx=0;
+const DEVPTS=[[765,2380],[500,1630],[420,1240],[350,760],[1180,540],[862,380]];
+let objetivo='Atravesse o salão e suba a escada à direita.';
+
+// normalização por lado (validacao.json): altura/base/centro medianos, célula fonte 384x432
+const NORM={'frente':{a:395,b:419,c:178.25,e:1},'frente-direita':{a:380.5,b:407.5,c:177.5,e:1.0381},'direita':{a:378.5,b:409.5,c:174,e:1.0436},'costas':{a:395,b:416,c:191,e:1},'costas-esquerda':{a:367,b:401,c:195,e:1.0763},'esquerda':{a:379,b:411,c:191,e:1.0422},'porta':{a:378,b:410,c:191,e:1},'portal':{a:344,b:389,c:194,e:1}};
+const ALTURA=150; // altura do Cartógrafo no mundo
+const img={};
+const ARQS=['cenario','frente','frente-direita','direita','costas','costas-esquerda','esquerda','porta','portal'];
+// carregamento em estágios: cenário (qualidade máxima) + frente primeiro; resto em seguida
+async function carrega(nome){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{img[nome]=i;res();};i.onerror=rej;i.src='assets/'+nome+'.webp';});}
+(async()=>{
+ const fill=document.getElementById('fill'),txt=document.getElementById('loadtxt');
+ await carrega('cenario');fill.style.width='45%';txt.textContent='Cenário pronto. Carregando o Cartógrafo…';
+ await carrega('frente');fill.style.width='60%';
+ document.getElementById('load').style.display='none';
+ let n=0;for(const a of ARQS.slice(2)){carrega(a).then(()=>{n++;fill.style.width=(60+40*n/7)+'%';});}
+ requestAnimationFrame(loop);
+})();
+
+function dentroPoly(x,y,poly){let d=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))d=!d;}return d;}
+function andavel(x,y){
+ if(x<30||x>W-30||y<60||y>H-20)return false;
+ if(!Z.some(z=>dentroPoly(x,y,z)))return false;
+ for(const s of SOLIDOS){const dx=(x-s[0])/s[2],dy=(y-s[1])/s[3];if(dx*dx+dy*dy<1)return false;}
+ if(PORTA.aberta<0.85){const dx=x-PORTA.x,dy=y-PORTA.y;if(dx*dx+dy*dy<PORTA.r*PORTA.r)return false;}
+ return true;
+}
+// solver contínuo: tenta o passo inteiro, depois eixos separados (desliza na parede, nunca atravessa)
+function mover(dx,dy){
+ const passos=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));
+ for(let i=0;i<passos;i++){
+  const sx=dx/passos,sy=dy/passos;
+  if(andavel(p.x+sx,p.y+sy)){p.x+=sx;p.y+=sy;}
+  else if(andavel(p.x+sx,p.y)){p.x+=sx;}
+  else if(andavel(p.x,p.y+sy)){p.y+=sy;}
+ }
+}
+const LADOS=['direita','frente-direita','frente','esquerda','costas-esquerda','costas'];
+function ladoDe(ang){ // ang: 0=direita, PI/2=frente(baixo), PI=esquerda, -PI/2=costas
+ let a=ang;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;
+ const s=Math.PI/6;
+ if(a>-s&&a<=s)return'direita';
+ if(a>s&&a<=3*s)return'frente-direita';
+ if(a>3*s&&a<=5*s)return'frente';
+ if(a>5*s||a<=-5*s)return'esquerda';
+ if(a>-5*s&&a<=-3*s)return'costas-esquerda';
+ return'costas';
+}
+// entrada
+let joy={x:0,y:0},teclas={};
+const joyEl=document.getElementById('joy'),knob=document.getElementById('knob');
+let joyId=null;
+function joyMove(e){const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}joy.x=dx;joy.y=dy;knob.style.transform=`translate(${dx*34}px,${dy*34}px)`;}
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(joyId);joyMove(e);});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
+const joyEnd=e=>{if(e.pointerId===joyId){joyId=null;joy.x=joy.y=0;knob.style.transform='';}};
+joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+addEventListener('keydown',e=>{teclas[e.key.toLowerCase()]=true;
+ if(e.key>='1'&&e.key<='6')devIr(+e.key-1);
+ if(e.key.toLowerCase()==='d')debug=!debug;
+ if(e.key===' '||e.key.toLowerCase()==='e')acao();
+});
+addEventListener('keyup',e=>teclas[e.key.toLowerCase()]=false);
+function devIr(i){devIdx=i;p.x=DEVPTS[i][0];p.y=DEVPTS[i][1];cam.x=p.x;cam.y=p.y;}
+document.getElementById('dev').onclick=()=>devIr((devIdx+1)%DEVPTS.length);
+const btnAcao=document.getElementById('acao');
+function pertoPorta(){return Math.hypot(p.x-PORTA.x,p.y-PORTA.y)<185&&PORTA.aberta<1;}
+function acao(){if(pertoPorta()&&!PORTA.abrindo){PORTA.abrindo=true;objetivo='A porta se abre… atravesse para o terraço da rosa dos ventos.';}}
+btnAcao.addEventListener('pointerdown',e=>{e.preventDefault();acao();});
+document.getElementById('denovo').onclick=()=>{p={x:INICIO.x,y:INICIO.y,dir:'frente',dist:0,moving:false,face:Math.PI/2};PORTA.aberta=0;PORTA.abrindo=false;venceu=false;document.getElementById('fim').style.display='none';objetivo='Atravesse o salão e suba a escada à direita.';};
+
+// rota automática p/ auditoria (?auto=1): segue waypoints com o mesmo solver
+const AUTO=new URLSearchParams(location.search).has('auto');
+const ROTA=[[765,2380],[1050,2150],[1035,1980],[1015,1900],[1015,1800],[900,1700],[620,1630],[380,1520],[420,1300],[245,1290],[245,1150],[410,1090],[430,900],[480,760],[630,770],[630,620],[700,600],[900,560],[1120,540],[1030,430],[900,360],[862,300]];
+let autoI=0,autoT=0;
+window.__estado=()=>({x:Math.round(p.x),y:Math.round(p.y),dir:p.dir,porta:+PORTA.aberta.toFixed(2),venceu,autoI});
+
+let ultimo=performance.now(),tempo=0;
+function loop(agora){
+ requestAnimationFrame(loop);
+ let dt=Math.min(0.05,(agora-ultimo)/1000);ultimo=agora;tempo+=dt;
+ // vetor de movimento
+ let mx=joy.x,my=joy.y;
+ if(teclas['a']||teclas['arrowleft'])mx-=1;if(teclas['d']&&!AUTO||teclas['arrowright'])mx+=1;
+ if(teclas['w']||teclas['arrowup'])my-=1;if(teclas['s']||teclas['arrowdown'])my+=1;
+ if(AUTO&&!venceu){
+   autoT+=dt;
+   if(pertoPorta()&&PORTA.aberta<1)acao();
+   const alvo=ROTA[Math.min(autoI,ROTA.length-1)];
+   const dx=alvo[0]-p.x,dy=alvo[1]-p.y,d=Math.hypot(dx,dy);
+   if(d<26&&autoI<ROTA.length-1)autoI++;
+   else if(d>=26){mx=dx/d;my=dy/d;}
+   else{mx=0;my=0;}
+ }
+ const mag=Math.hypot(mx,my);
+ p.moving=mag>0.12&&!venceu;
+ if(p.moving){
+   const m=Math.min(1,mag),vx=mx/mag*m,vy=my/mag*m;
+   const vel=185; // px/s no mundo
+   const ox=p.x,oy=p.y;
+   mover(vx*vel*dt,vy*vel*dt);
+   const andou=Math.hypot(p.x-ox,p.y-oy);
+   p.dist+=andou; // stride-lock: quadro = função da distância real
+   if(andou>0.01){p.face=Math.atan2(p.y-oy,p.x-ox);p.dir=ladoDe(p.face);}
+ }
+ if(PORTA.abrindo&&PORTA.aberta<1){PORTA.aberta=Math.min(1,PORTA.aberta+dt/1.6);if(PORTA.aberta>=1)objetivo='Suba pela biblioteca e cruze a ponte até o farol.';}
+ if(!venceu&&Math.hypot(p.x-PORTAL.x,p.y-PORTAL.y)<62){venceu=true;objetivo='Você atravessou o portal.';setTimeout(()=>document.getElementById('fim').style.display='flex',650);}
+ if(p.y<700&&!venceu&&PORTA.aberta>=1)objetivo='Cruze a ponte de madeira e entre no portal do farol.';
+ btnAcao.disabled=!pertoPorta();
+ document.getElementById('obj').textContent=objetivo;
+ // câmera retrato seguindo, presa ao mapa
+ const escala=Math.max(VW/780,VH/1380); // largura de mundo visível ~780
+ const visW=VW/escala,visH=VH/escala;
+ cam.x+=(p.x-cam.x)*Math.min(1,dt*5);cam.y+=(p.y-cam.y)*Math.min(1,dt*5);
+ const cx=Math.max(visW/2,Math.min(W-visW/2,cam.x)),cy=Math.max(visH/2,Math.min(H-visH/2,cam.y));
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+ ctx.fillStyle='#04100f';ctx.fillRect(0,0,VW,VH);
+ ctx.translate(VW/2,VH/2);ctx.scale(escala,escala);ctx.translate(-cx,-cy);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ if(img.cenario)ctx.drawImage(img.cenario,0,0,W,H); // imagem inteira, sem recorte
+ // entidades ordenadas por y (pés)
+ const ents=[];
+ ents.push({y:PORTA.y+40,f:()=>desenhaFolha('porta',Math.min(23,Math.floor(PORTA.aberta*24)),PORTA.x,PORTA.y+52,205)});
+ ents.push({y:PORTAL.y+95,f:()=>desenhaFolha('portal',Math.floor(tempo*24)%24,PORTAL.x,PORTAL.y+98,265)});
+ ents.push({y:p.y,f:()=>{
+   // sombra nos pés
+   ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(p.x,p.y+4,34,11,0,0,7);ctx.fill();
+   const quadro=p.moving?Math.floor(p.dist/148*24)%24:0;
+   desenhaFolha(p.dir,quadro,p.x,p.y,ALTURA);
+ }});
+ ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+ if(debug){
+   ctx.lineWidth=3;ctx.strokeStyle='rgba(80,255,170,.8)';
+   for(const z of Z){ctx.beginPath();z.forEach((pt,i)=>i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));ctx.closePath();ctx.stroke();}
+   ctx.strokeStyle='rgba(255,90,90,.9)';
+   for(const s of SOLIDOS){ctx.beginPath();ctx.ellipse(s[0],s[1],s[2],s[3],0,0,7);ctx.stroke();}
+   ctx.beginPath();ctx.arc(PORTA.x,PORTA.y,PORTA.r,0,7);ctx.stroke();
+ }
+}
+// folha 1536x1152, célula 256x288 (fonte 384x432). Âncora normalizada: centro_x/base_y medianos, escala por lado.
+function desenhaFolha(nome,quadro,x,yBase,alturaAlvo){
+ const im=img[nome];if(!im)return;
+ const n=NORM[nome],celW=256,celH=288,f=2/3;
+ const col=quadro%6,lin=Math.floor(quadro/6);
+ const k=(alturaAlvo/395)*n.e; // mundo por px da fonte
+ const dw=384*k,dh=432*k;
+ const dx=x-n.c*k,dy=yBase-n.b*k;
+ ctx.drawImage(im,col*celW,lin*celH,celW,celH,dx,dy,dw,dh);
+}
+</script></body></html>
