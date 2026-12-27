@@ -163,16 +163,16 @@ nasceInimigos();
 const chefao=()=>inimigos.find(i=>i.chefao);
 
 // normalização por lado (validacao.json): altura/base/centro medianos, célula fonte 384x432
-const NORM={'frente':{a:348.0,b:369.0,c:219.5,e:1.0,cw:453.33,ch:382.5,ref:348.0},'frente-direita':{a:332.5,b:357.0,c:215.75,e:1.0466,cw:448.0,ch:378.0,ref:348.0},'direita':{a:338.0,b:365.5,c:215.25,e:1.0296,cw:453.33,ch:382.5,ref:348.0},'costas':{a:340.0,b:366.0,c:225.5,e:1.0235,cw:453.33,ch:382.5,ref:348.0},'costas-esquerda':{a:334.0,b:360.0,c:232.75,e:1.0419,cw:453.33,ch:382.5,ref:348.0},'esquerda':{a:344.0,b:367.0,c:233.25,e:1.0116,cw:453.33,ch:382.5,ref:348.0},'porta':{a:378.0,b:410.0,c:191.0,e:1.0,cw:384,ch:432,ref:395},'portal':{a:344.0,b:389.0,c:194.0,e:1.0,cw:384,ch:432,ref:395},'vulto-frente':{a:344.0,b:368.5,c:211.25,e:1.0,cw:453.33,ch:382.5,ref:344.0},'vulto-direita':{a:319.0,b:358.5,c:212.5,e:1.0784,cw:453.33,ch:382.5,ref:344.0},'vulto-costas':{a:337.0,b:361.5,c:225.75,e:1.0208,cw:453.33,ch:382.5,ref:344.0},'corvo-frente':{a:219.0,b:337.5,c:223.5,e:1.0,cw:448.0,ch:378.0,ref:219.0},'corvo-direita':{a:241.0,b:346.5,c:225.5,e:0.9087,cw:448.0,ch:378.0,ref:219.0},'corvo-costas':{a:228.0,b:336.5,c:226.5,e:0.9605,cw:453.33,ch:382.5,ref:219.0},'sentinela-frente':{a:314.5,b:372.0,c:226.75,e:1.0,cw:453.33,ch:382.5,ref:314.5},'sentinela-direita':{a:309.0,b:364.0,c:227.5,e:1.0178,cw:453.33,ch:382.5,ref:314.5},'sentinela-costas':{a:297.0,b:362.0,c:224.5,e:1.0589,cw:453.33,ch:382.5,ref:314.5},'guardiao-parado':{a:368.0,b:376.5,c:226.5,e:1.0,cw:453.33,ch:382.5,ref:368.0},'guardiao-ataque':{a:354.0,b:377.0,c:222.5,e:1.0395,cw:453.33,ch:382.5,ref:368.0},'guardiao-costas':{a:368.0,b:378.0,c:245.5,e:1.0,cw:453.33,ch:382.5,ref:368.0}};
+const NORM={'original-frente':{a:340,b:370,c:256,e:1,cw:512,ch:384,ref:340},'original-costas':{a:340,b:370,c:256,e:1,cw:512,ch:384,ref:340},'frente':{a:348.0,b:369.0,c:219.5,e:1.0,cw:453.33,ch:382.5,ref:348.0},'frente-direita':{a:332.5,b:357.0,c:215.75,e:1.0466,cw:448.0,ch:378.0,ref:348.0},'direita':{a:338.0,b:365.5,c:215.25,e:1.0296,cw:453.33,ch:382.5,ref:348.0},'costas':{a:340.0,b:366.0,c:225.5,e:1.0235,cw:453.33,ch:382.5,ref:348.0},'costas-esquerda':{a:334.0,b:360.0,c:232.75,e:1.0419,cw:453.33,ch:382.5,ref:348.0},'esquerda':{a:344.0,b:367.0,c:233.25,e:1.0116,cw:453.33,ch:382.5,ref:348.0},'porta':{a:378.0,b:410.0,c:191.0,e:1.0,cw:384,ch:432,ref:395},'portal':{a:344.0,b:389.0,c:194.0,e:1.0,cw:384,ch:432,ref:395},'vulto-frente':{a:344.0,b:368.5,c:211.25,e:1.0,cw:453.33,ch:382.5,ref:344.0},'vulto-direita':{a:319.0,b:358.5,c:212.5,e:1.0784,cw:453.33,ch:382.5,ref:344.0},'vulto-costas':{a:337.0,b:361.5,c:225.75,e:1.0208,cw:453.33,ch:382.5,ref:344.0},'corvo-frente':{a:219.0,b:337.5,c:223.5,e:1.0,cw:448.0,ch:378.0,ref:219.0},'corvo-direita':{a:241.0,b:346.5,c:225.5,e:0.9087,cw:448.0,ch:378.0,ref:219.0},'corvo-costas':{a:228.0,b:336.5,c:226.5,e:0.9605,cw:453.33,ch:382.5,ref:219.0},'sentinela-frente':{a:314.5,b:372.0,c:226.75,e:1.0,cw:453.33,ch:382.5,ref:314.5},'sentinela-direita':{a:309.0,b:364.0,c:227.5,e:1.0178,cw:453.33,ch:382.5,ref:314.5},'sentinela-costas':{a:297.0,b:362.0,c:224.5,e:1.0589,cw:453.33,ch:382.5,ref:314.5},'guardiao-parado':{a:368.0,b:376.5,c:226.5,e:1.0,cw:453.33,ch:382.5,ref:368.0},'guardiao-ataque':{a:354.0,b:377.0,c:222.5,e:1.0395,cw:453.33,ch:382.5,ref:368.0},'guardiao-costas':{a:368.0,b:378.0,c:245.5,e:1.0,cw:453.33,ch:382.5,ref:368.0}};
 const ALTURA=96; // altura do Cartógrafo no mundo — proporcional às portas/escadas/estantes do cenário
 const img={};
-const ARQS=['cenario','frente','frente-direita','direita','costas','costas-esquerda','esquerda','porta','portal','vulto-frente','vulto-direita','vulto-costas','corvo-frente','corvo-direita','corvo-costas','sentinela-frente','sentinela-direita','sentinela-costas','guardiao-parado','guardiao-ataque','guardiao-costas'];
+const ARQS=['cenario','original-frente','original-costas','porta','portal','vulto-frente','vulto-direita','vulto-costas','corvo-frente','corvo-direita','corvo-costas','sentinela-frente','sentinela-direita','sentinela-costas','guardiao-parado','guardiao-ataque','guardiao-costas'];
 // carregamento em estágios: cenário (qualidade máxima) + frente primeiro; resto em seguida
 async function carrega(nome){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{img[nome]=i;res();};i.onerror=rej;i.src='assets/'+nome+'.webp';});}
 (async()=>{
  const fill=document.getElementById('fill'),txt=document.getElementById('loadtxt');
  await carrega('cenario');fill.style.width='45%';txt.textContent='Cenário pronto. Carregando o Cartógrafo…';
- await carrega('frente');fill.style.width='60%';
+ await carrega('original-frente');fill.style.width='60%';
  document.getElementById('load').style.display='none';abreHistoria();
  let n=0;for(const a of ARQS.slice(2)){carrega(a).then(()=>{n++;fill.style.width=(60+40*n/(ARQS.length-2))+'%';});}
  requestAnimationFrame(loop);
@@ -394,7 +394,9 @@ function loop(agora){
    // sombra nos pés
    ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(p.x,p.y+3,22,7,0,0,7);ctx.fill();
    const quadro=p.moving?Math.floor(p.dist/96*24)%24:0;
-   desenhaFolha(p.dir,quadro,p.x,p.y,ALTURA);
+   const costas=p.dir.startsWith('costas');
+   const flip=p.dir==='esquerda'||p.dir==='costas-esquerda';
+   desenhaFolha(costas?'original-costas':'original-frente',quadro,p.x,p.y,ALTURA,flip);
  }});
  for(const i of inimigos){
    if(i.morto&&i.morto>0.9)continue;
