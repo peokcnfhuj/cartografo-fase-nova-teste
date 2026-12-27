@@ -78,8 +78,9 @@ body.historia #hud,body.historia #dev,body.historia #joy,body.historia #acao,bod
 'use strict';
 const W=1530,H=2720; // mundo = cenário original 1530x2720, sem recorte
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-let VW=0,VH=0,DPR=1;
-function resize(){DPR=Math.min(window.devicePixelRatio||1,3);VW=innerWidth;VH=innerHeight;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);}
+let VW=0,VH=0,DPR=1,dprCap=3;
+const spriteCache=new Map(); // quadro pré-escalado na resolução da tela (qualidade igual, custo por quadro mínimo)
+function resize(){DPR=Math.min(window.devicePixelRatio||1,dprCap);VW=innerWidth;VH=innerHeight;const w=Math.round(VW*DPR),h=Math.round(VH*DPR);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;spriteCache.clear();}}
 addEventListener('resize',resize);resize();
 
 // ---- zonas andáveis (polígonos no espaço do cenário) ----
@@ -163,25 +164,35 @@ nasceInimigos();
 const chefao=()=>inimigos.find(i=>i.chefao);
 
 // normalização por lado (validacao.json): altura/base/centro medianos, célula fonte 384x432
-const NORM={'original-frente':{a:340,b:370,c:256,e:1,cw:512,ch:384,ref:340},'original-costas':{a:340,b:370,c:256,e:1,cw:512,ch:384,ref:340},'frente':{a:348.0,b:369.0,c:219.5,e:1.0,cw:453.33,ch:382.5,ref:348.0},'frente-direita':{a:332.5,b:357.0,c:215.75,e:1.0466,cw:448.0,ch:378.0,ref:348.0},'direita':{a:338.0,b:365.5,c:215.25,e:1.0296,cw:453.33,ch:382.5,ref:348.0},'costas':{a:340.0,b:366.0,c:225.5,e:1.0235,cw:453.33,ch:382.5,ref:348.0},'costas-esquerda':{a:334.0,b:360.0,c:232.75,e:1.0419,cw:453.33,ch:382.5,ref:348.0},'esquerda':{a:344.0,b:367.0,c:233.25,e:1.0116,cw:453.33,ch:382.5,ref:348.0},'porta':{a:378.0,b:410.0,c:191.0,e:1.0,cw:384,ch:432,ref:395},'portal':{a:344.0,b:389.0,c:194.0,e:1.0,cw:384,ch:432,ref:395},'vulto-frente':{a:344.0,b:368.5,c:211.25,e:1.0,cw:453.33,ch:382.5,ref:344.0},'vulto-direita':{a:319.0,b:358.5,c:212.5,e:1.0784,cw:453.33,ch:382.5,ref:344.0},'vulto-costas':{a:337.0,b:361.5,c:225.75,e:1.0208,cw:453.33,ch:382.5,ref:344.0},'corvo-frente':{a:219.0,b:337.5,c:223.5,e:1.0,cw:448.0,ch:378.0,ref:219.0},'corvo-direita':{a:241.0,b:346.5,c:225.5,e:0.9087,cw:448.0,ch:378.0,ref:219.0},'corvo-costas':{a:228.0,b:336.5,c:226.5,e:0.9605,cw:453.33,ch:382.5,ref:219.0},'sentinela-frente':{a:314.5,b:372.0,c:226.75,e:1.0,cw:453.33,ch:382.5,ref:314.5},'sentinela-direita':{a:309.0,b:364.0,c:227.5,e:1.0178,cw:453.33,ch:382.5,ref:314.5},'sentinela-costas':{a:297.0,b:362.0,c:224.5,e:1.0589,cw:453.33,ch:382.5,ref:314.5},'guardiao-parado':{a:368.0,b:376.5,c:226.5,e:1.0,cw:453.33,ch:382.5,ref:368.0},'guardiao-ataque':{a:354.0,b:377.0,c:222.5,e:1.0395,cw:453.33,ch:382.5,ref:368.0},'guardiao-costas':{a:368.0,b:378.0,c:245.5,e:1.0,cw:453.33,ch:382.5,ref:368.0}};
+const NORM={'frente':{a:348.0,b:369.0,c:219.5,e:1.0,cw:453.33,ch:382.5,ref:348.0},'frente-direita':{a:332.5,b:357.0,c:215.75,e:1.0466,cw:448.0,ch:378.0,ref:348.0},'direita':{a:338.0,b:365.5,c:215.25,e:1.0296,cw:453.33,ch:382.5,ref:348.0},'costas':{a:340.0,b:366.0,c:225.5,e:1.0235,cw:453.33,ch:382.5,ref:348.0},'costas-esquerda':{a:334.0,b:360.0,c:232.75,e:1.0419,cw:453.33,ch:382.5,ref:348.0},'esquerda':{a:344.0,b:367.0,c:233.25,e:1.0116,cw:453.33,ch:382.5,ref:348.0},'porta':{a:378.0,b:410.0,c:191.0,e:1.0,cw:384,ch:432,ref:395},'portal':{a:344.0,b:389.0,c:194.0,e:1.0,cw:384,ch:432,ref:395},'vulto-frente':{a:344.0,b:368.5,c:211.25,e:1.0,cw:453.33,ch:382.5,ref:344.0},'vulto-direita':{a:319.0,b:358.5,c:212.5,e:1.0784,cw:453.33,ch:382.5,ref:344.0},'vulto-costas':{a:337.0,b:361.5,c:225.75,e:1.0208,cw:453.33,ch:382.5,ref:344.0},'corvo-frente':{a:219.0,b:337.5,c:223.5,e:1.0,cw:448.0,ch:378.0,ref:219.0},'corvo-direita':{a:241.0,b:346.5,c:225.5,e:0.9087,cw:448.0,ch:378.0,ref:219.0},'corvo-costas':{a:228.0,b:336.5,c:226.5,e:0.9605,cw:453.33,ch:382.5,ref:219.0},'sentinela-frente':{a:314.5,b:372.0,c:226.75,e:1.0,cw:453.33,ch:382.5,ref:314.5},'sentinela-direita':{a:309.0,b:364.0,c:227.5,e:1.0178,cw:453.33,ch:382.5,ref:314.5},'sentinela-costas':{a:297.0,b:362.0,c:224.5,e:1.0589,cw:453.33,ch:382.5,ref:314.5},'guardiao-parado':{a:368.0,b:376.5,c:226.5,e:1.0,cw:453.33,ch:382.5,ref:368.0},'guardiao-ataque':{a:354.0,b:377.0,c:222.5,e:1.0395,cw:453.33,ch:382.5,ref:368.0},'guardiao-costas':{a:368.0,b:378.0,c:245.5,e:1.0,cw:453.33,ch:382.5,ref:368.0}};
 const ALTURA=96; // altura do Cartógrafo no mundo — proporcional às portas/escadas/estantes do cenário
 const img={};
-const ARQS=['cenario','original-frente','original-costas','porta','portal','vulto-frente','vulto-direita','vulto-costas','corvo-frente','corvo-direita','corvo-costas','sentinela-frente','sentinela-direita','sentinela-costas','guardiao-parado','guardiao-ataque','guardiao-costas'];
+const ARQS=['cenario','frente','frente-direita','direita','costas','costas-esquerda','esquerda','porta','portal','vulto-frente','vulto-direita','vulto-costas','corvo-frente','corvo-direita','corvo-costas','sentinela-frente','sentinela-direita','sentinela-costas','guardiao-parado','guardiao-ataque','guardiao-costas'];
 // carregamento em estágios: cenário (qualidade máxima) + frente primeiro; resto em seguida
-async function carrega(nome){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>{img[nome]=i;res();};i.onerror=rej;i.src='assets/'+nome+'.webp';});}
+const carregando={};
+function carrega(nome){if(img[nome])return Promise.resolve();if(carregando[nome])return carregando[nome];
+ carregando[nome]=new Promise((res,rej)=>{const i=new Image();i.decoding='async';i.onload=()=>{const pronto=()=>{img[nome]=i;res();};if(i.decode)i.decode().then(pronto,pronto);else pronto();};i.onerror=rej;i.src='assets/'+nome+'.webp';});
+ return carregando[nome];}
 (async()=>{
  const fill=document.getElementById('fill'),txt=document.getElementById('loadtxt');
  await carrega('cenario');fill.style.width='45%';txt.textContent='Cenário pronto. Carregando o Cartógrafo…';
- await carrega('original-frente');fill.style.width='60%';
+ await carrega('frente');fill.style.width='60%';
  document.getElementById('load').style.display='none';abreHistoria();
- let n=0;for(const a of ARQS.slice(2)){carrega(a).then(()=>{n++;fill.style.width=(60+40*n/(ARQS.length-2))+'%';});}
+ // resto em segundo plano, um por vez e só com o aparelho ocioso — sem travar a jogabilidade
+ const fila=ARQS.slice(2);let n=0;
+ const proxima=()=>{const a=fila.shift();if(!a)return;
+   carrega(a).then(()=>{n++;fill.style.width=(60+40*n/(ARQS.length-2))+'%';
+     if(window.requestIdleCallback)requestIdleCallback(proxima,{timeout:1200});else setTimeout(proxima,180);});};
+ if(window.requestIdleCallback)requestIdleCallback(proxima,{timeout:1500});else setTimeout(proxima,600);
  requestAnimationFrame(loop);
 })();
 
+const ZB=Z.map(z=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of z){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}return[a,b,c,d];});
 function dentroPoly(x,y,poly){let d=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))d=!d;}return d;}
 function andavel(x,y){
  if(x<30||x>W-30||y<60||y>H-20)return false;
- if(!Z.some(z=>dentroPoly(x,y,z)))return false;
+ let emZona=false;for(let i=0;i<Z.length;i++){const b=ZB[i];if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&dentroPoly(x,y,Z[i])){emZona=true;break;}}
+ if(!emZona)return false;
  for(const s of SOLIDOS){const dx=(x-s[0])/s[2],dy=(y-s[1])/s[3];if(dx*dx+dy*dy<1)return false;}
  if(PORTA.aberta<0.85){const dx=x-PORTA.x,dy=y-PORTA.y;if(dx*dx+dy*dy<PORTA.r*PORTA.r)return false;}
  return true;
@@ -304,10 +315,16 @@ document.getElementById('histPular').addEventListener('click',e=>{e.stopPropagat
 histEl.addEventListener('click',()=>avancaHistoria());
 addEventListener('resize',()=>{if(historiaAtiva){histImg.style.transition='none';histImg.style.transform=histTransform(CENAS[cenaI],1);}});
 
-let ultimo=performance.now(),tempo=0;
+const elObj=document.getElementById('obj'),elVidaFill=document.getElementById('vidaFill'),
+      elChefao=document.getElementById('chefao'),elChefaoFill=document.getElementById('chefaoFill');
+const domCache={hp:-1,ch:null,chw:-1,agir:null,obj:''};
+let ultimo=performance.now(),tempo=0,frameEMA=16,framesLentos=0,ultimoAjusteDpr=0;
 function loop(agora){
  requestAnimationFrame(loop);
- let dt=Math.min(0.05,(agora-ultimo)/1000);ultimo=agora;tempo+=dt;
+ let dt=Math.min(0.05,(agora-ultimo)/1000);const dtReal=(agora-ultimo)/1000;ultimo=agora;tempo+=dt;
+ if(!historiaAtiva&&dtReal>0&&dtReal<0.25){frameEMA=frameEMA*0.95+dtReal*1000*0.05;
+   if(frameEMA>26)framesLentos++;else framesLentos=Math.max(0,framesLentos-2);
+   if(framesLentos>110&&dprCap>2&&agora-ultimoAjusteDpr>4000){dprCap=Math.max(2,dprCap-0.5);ultimoAjusteDpr=agora;framesLentos=0;resize();}}
  // vetor de movimento
  let mx=historiaAtiva?0:joy.x,my=historiaAtiva?0:joy.y;
  if(!historiaAtiva){
@@ -367,25 +384,30 @@ function loop(agora){
    }
  }
  const ch=chefao();
- document.getElementById('vidaFill').style.width=Math.max(0,p.hp)+'%';
- const chEl=document.getElementById('chefao');
- if(ch&&!ch.morto&&Math.hypot(p.x-ch.x,p.y-ch.y)<560){chEl.style.display='block';document.getElementById('chefaoFill').style.width=Math.max(0,ch.hp/ch.hpMax*100)+'%';}
- else chEl.style.display='none';
+ const hpR=Math.round(Math.max(0,p.hp));
+ if(hpR!==domCache.hp){domCache.hp=hpR;elVidaFill.style.width=hpR+'%';}
+ const chPerto=!!(ch&&!ch.morto&&Math.hypot(p.x-ch.x,p.y-ch.y)<560);
+ if(chPerto!==domCache.ch){domCache.ch=chPerto;elChefao.style.display=chPerto?'block':'none';}
+ if(chPerto){const cw=Math.round(Math.max(0,ch.hp/ch.hpMax*100));if(cw!==domCache.chw){domCache.chw=cw;elChefaoFill.style.width=cw+'%';}}
  if(PORTA.abrindo&&PORTA.aberta<1){PORTA.aberta=Math.min(1,PORTA.aberta+dt/1.6);if(PORTA.aberta>=1)objetivo='Suba pela biblioteca e cruze a ponte até o farol.';}
  if(!venceu&&Math.hypot(p.x-PORTAL.x,p.y-PORTAL.y)<62&&chefao().morto){venceu=true;objetivo='Você atravessou o portal.';setTimeout(()=>document.getElementById('fim').style.display='flex',650);}
  if(p.y<700&&!venceu&&PORTA.aberta>=1&&Math.hypot(p.x-PORTAL.x,p.y-PORTAL.y)>=62)objetivo=chefao().morto?'Cruze a ponte de madeira e entre no portal do farol.':'O Guardião do Meridiano guarda o portal. Derrote-o com a AÇÃO.';
- btnAcao.disabled=!(pertoPorta()||inimigoPerto());
- document.getElementById('obj').textContent=objetivo;
+ const podeAgir=pertoPorta()||!!inimigoPerto();
+ if(podeAgir!==domCache.agir){domCache.agir=podeAgir;btnAcao.disabled=!podeAgir;}
+ if(objetivo!==domCache.obj){domCache.obj=objetivo;elObj.textContent=objetivo;}
  // câmera retrato seguindo, presa ao mapa
  const escala=Math.max(VW/780,VH/1380); // largura de mundo visível ~780
  const visW=VW/escala,visH=VH/escala;
  cam.x+=(p.x-cam.x)*Math.min(1,dt*5);cam.y+=(p.y-cam.y)*Math.min(1,dt*5);
  const cx=Math.max(visW/2,Math.min(W-visW/2,cam.x)),cy=Math.max(visH/2,Math.min(H-visH/2,cam.y));
+ if(historiaAtiva)return; // abertura cobre a tela: não desenha o jogo atrás
  ctx.setTransform(DPR,0,0,DPR,0,0);
- ctx.fillStyle='#04100f';ctx.fillRect(0,0,VW,VH);
  ctx.translate(VW/2,VH/2);ctx.scale(escala,escala);ctx.translate(-cx,-cy);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- if(img.cenario)ctx.drawImage(img.cenario,0,0,W,H); // imagem inteira, sem recorte
+ if(img.cenario){ // só o trecho visível da imagem inteira (mesma qualidade, sem recorte no mapa)
+   const sx=Math.max(0,cx-visW/2-4),sy=Math.max(0,cy-visH/2-4);
+   const sw=Math.min(W-sx,visW+8),sh=Math.min(H-sy,visH+8);
+   ctx.drawImage(img.cenario,sx,sy,sw,sh,sx,sy,sw,sh);}
  // entidades ordenadas por y (pés)
  const ents=[];
  ents.push({y:PORTA.y+40,f:()=>desenhaFolha('porta',Math.min(23,Math.floor(PORTA.aberta*24)),PORTA.x,PORTA.y+52,205)});
@@ -394,9 +416,7 @@ function loop(agora){
    // sombra nos pés
    ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(p.x,p.y+3,22,7,0,0,7);ctx.fill();
    const quadro=p.moving?Math.floor(p.dist/96*24)%24:0;
-   const costas=p.dir.startsWith('costas');
-   const flip=p.dir==='esquerda'||p.dir==='costas-esquerda';
-   desenhaFolha(costas?'original-costas':'original-frente',quadro,p.x,p.y,ALTURA,flip);
+   desenhaFolha(p.dir,quadro,p.x,p.y,ALTURA);
  }});
  for(const i of inimigos){
    if(i.morto&&i.morto>0.9)continue;
@@ -416,7 +436,9 @@ function loop(agora){
      ctx.restore();
    }});
  }
- ents.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+ const margem=320;
+ ents.filter(e=>e.y>cy-visH/2-margem&&e.y<cy+visH/2+margem)
+     .sort((a,b)=>a.y-b.y).forEach(e=>e.f());
  if(p.ataqueT>0){ // arco da lanterna (golpe de contato, sem poder inventado)
    ctx.save();ctx.strokeStyle='rgba(247,227,172,'+(p.ataqueT/0.28*0.9)+')';ctx.lineWidth=5;ctx.lineCap='round';
    ctx.beginPath();ctx.arc(p.x,p.y-46,60,p.face-0.9,p.face+0.9);ctx.stroke();ctx.restore();
@@ -430,17 +452,30 @@ function loop(agora){
  }
 }
 // folha 6x4 generica: celula real da imagem, ancora normalizada medida por folha
-function desenhaFolha(nome,quadro,x,yBase,alturaAlvo,flip,flash){
- const im=img[nome];if(!im)return;
- const n=NORM[nome];if(!n)return;
+function spritePronto(nome,quadro,im,n,dw,dh){
+ const escalaTela=Math.max(VW/780,VH/1380)*DPR;
+ const tw=Math.max(2,Math.round(dw*escalaTela)),th=Math.max(2,Math.round(dh*escalaTela));
+ const chave=nome+'|'+quadro+'|'+tw+'x'+th;
+ let c=spriteCache.get(chave);
+ if(c)return c;
+ if(spriteCache.size>220)spriteCache.clear();
+ c=document.createElement('canvas');c.width=tw;c.height=th;
+ const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  const celW=im.width/6,celH=im.height/4;
- const col=quadro%6,lin=Math.floor(quadro/6);
+ g.drawImage(im,(quadro%6)*celW,Math.floor(quadro/6)*celH,celW,celH,0,0,tw,th);
+ spriteCache.set(chave,c);return c;
+}
+function desenhaFolha(nome,quadro,x,yBase,alturaAlvo,flip,flash){
+ const im=img[nome];if(!im){carrega(nome);return;}
+ const n=NORM[nome];if(!n)return;
  const k=(alturaAlvo/n.ref)*n.e; // mundo por px da fonte
  const dw=n.cw*k,dh=n.ch*k;
+ const spr=spritePronto(nome,quadro,im,n,dw,dh);
  ctx.save();
  if(flip){ctx.translate(x,0);ctx.scale(-1,1);ctx.translate(-x,0);}
- if(flash)ctx.filter='brightness(2.1) saturate(.4)';
- ctx.drawImage(im,col*celW,lin*celH,celW,celH,x-n.c*k,yBase-n.b*k,dw,dh);
+ ctx.drawImage(spr,x-n.c*k,yBase-n.b*k,dw,dh);
+ if(flash){ctx.globalAlpha=0.55;ctx.globalCompositeOperation='lighter';
+   ctx.drawImage(spr,x-n.c*k,yBase-n.b*k,dw,dh);}
  ctx.restore();
 }
 </script></body></html>
